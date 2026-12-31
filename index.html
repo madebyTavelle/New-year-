@@ -449,11 +449,11 @@
       musicFile: "music.mp3",              // Upload song/audio with this exact name in GitHub
       introTitle: "your New Year\nsurprise is here 🎆",
       letterParagraphs: [
-        "Happy New Year, Nifu! 🎆💜",
-        "Everyone is counting down the last seconds of the year ⏳ I'm just counting the reasons I love you, and I keep losing count 💖",
-        "You made this year feel warm, even on the coldest days ☕💙 Thank you for every smile, every silly photo and every 'text me when you get home' 🏡",
-        "In 2027 I want more of us: more trips, more slow dances in the kitchen and more kisses at midnight 🍾✨",
-        "My first wish of the year is already reading this 📖 Now look up, the sky saved you a place 🌌💫"
+        "My dearest Nifu, Happy New Year 🎆🤍",
+        "People spend the last night of the year making wishes for the future, but looking at you, I already have what I prayed for 💖",
+        "You brought warmth into my quietest days and made 2026 a year I’ll never want to forget. Thank you for loving me the way you do — gently, honestly, and effortlessly ☕✨",
+        "Going into 2027, I don’t need everything to be perfect. I just want you, our silly moments, and a hundred more memories waiting to happen 💫",
+        "Here’s to us, to another year of growing closer, and to the little sky I made just for you 🌌"
       ]
     };
     // ==========================================
@@ -663,7 +663,7 @@
       const oCtx = off.getContext("2d");
 
       const aspect = img.height / img.width;
-      const cols = 68;
+      const cols = 108;
       const rows = Math.round(cols * aspect);
       off.width = cols;
       off.height = rows;
@@ -671,8 +671,8 @@
       const data = oCtx.getImageData(0, 0, cols, rows).data;
 
       // Fit portrait cleanly inside the screen
-      const maxW = Math.min(gW * 0.86, 360);
-      const maxH = Math.min(gH * 0.68, 520);
+      const maxW = Math.min(gW * 0.88, 370);
+      const maxH = Math.min(gH * 0.70, 540);
       let boxW = maxW;
       let boxH = boxW * aspect;
       if (boxH > maxH) {
@@ -681,6 +681,7 @@
       }
       const startX = (gW - boxW) / 2;
       const startY = (gH - boxH) / 2;
+      window._photoBox = { x: startX, y: startY, w: boxW, h: boxH };
 
       // First pass: find min/max brightness for automatic contrast
       let minB = 1, maxB = 0;
@@ -693,18 +694,25 @@
       }
       const range = Math.max(0.05, maxB - minB);
 
-      // Second pass: keep only real subject/highlight dots with soft circular halftone sizing
+      // Second pass: higher-detail dots with soft oval edge fade so the square box disappears
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
           const idx = y * cols + x;
           const norm = Math.max(0, Math.min(1, (lum[idx] - minB) / range));
-          // Boost contrast slightly so face pops and flat dark areas stay clear
-          const contrast = Math.pow(norm, 1.35);
-          if (contrast > 0.22) {
+          const contrast = Math.pow(norm, 1.15);
+
+          // Oval distance from center (0 = center, 1 = edge)
+          const dx = (x + 0.5) / cols - 0.5;
+          const dy = (y + 0.5) / rows - 0.5;
+          const dist = Math.sqrt(dx * dx * 4.2 + dy * dy * 3.8);
+          const edgeFade = Math.max(0, Math.min(1, (1.08 - dist) / 0.35));
+
+          const finalB = contrast * edgeFade;
+          if (finalB > 0.18) {
             photoTargets.push({
               tx: startX + ((x + 0.5) / cols) * boxW,
               ty: startY + ((y + 0.5) / rows) * boxH,
-              b: contrast
+              b: finalB
             });
           }
         }
@@ -766,7 +774,7 @@
               p.activeDot = true;
               p.tx = t.tx;
               p.ty = t.ty;
-              p.targetSize = 0.6 + t.b * 1.75;
+              p.targetSize = 0.45 + t.b * 1.05;
               p.targetB = t.b;
             } else {
               p.activeDot = false;
@@ -810,7 +818,21 @@
           gCtx.fill();
         }
       } else if (mode === "morph") {
-        morphProgress = Math.min(1, morphProgress + 0.025);
+        morphProgress = Math.min(1, morphProgress + 0.022);
+
+        // Softly reveal the actual portrait behind the dots for crystal-clear facial detail
+        if (imageLoaded && window._photoBox && morphProgress > 0.25) {
+          const b = window._photoBox;
+          const revealAlpha = Math.min(0.42, (morphProgress - 0.25) * 0.6);
+          gCtx.save();
+          gCtx.globalAlpha = revealAlpha;
+          gCtx.beginPath();
+          gCtx.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w * 0.48, b.h * 0.49, 0, 0, Math.PI * 2);
+          gCtx.clip();
+          gCtx.drawImage(img, b.x, b.y, b.w, b.h);
+          gCtx.restore();
+        }
+
         for (const p of particles) {
           if (p.activeDot === false) continue;
           p.x += (p.tx - p.x) * 0.09;
