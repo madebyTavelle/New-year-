@@ -390,6 +390,80 @@
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
+
+    /* Scene 5: 2027 Finale */
+    #finaleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease;
+    }
+
+    #finaleCanvas.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .next-finale-btn {
+      position: fixed;
+      bottom: 7vh;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      padding: 13px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 210, 150, 0.45);
+      background: linear-gradient(135deg, rgba(247, 154, 192, 0.92) 0%, rgba(229, 92, 153, 0.92) 100%);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 8px 28px rgba(229, 92, 153, 0.45);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+      white-space: nowrap;
+    }
+
+    .next-finale-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .next-finale-btn:active {
+      transform: translateX(-50%) scale(0.96);
+    }
+
+    .finale-replay-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 18px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 215, 140, 0.4);
+      background: rgba(10, 12, 24, 0.55);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #ffe8b8;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .finale-replay-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
   </style>
 </head>
 <body>
@@ -436,6 +510,13 @@
     <div class="galaxy-label">spin the galaxy</div>
     <button id="tapSpinBtn" class="tap-btn">Tap!</button>
   </div>
+
+  <!-- Button to enter Scene 5 after portrait reveal -->
+  <button id="toFinaleBtn" class="next-finale-btn">see our 2027 sky 🎆</button>
+
+  <!-- Scene 5: 2027 Clock -> Skyline Fireworks Finale -->
+  <canvas id="finaleCanvas"></canvas>
+  <button id="replayFinaleBtn" class="finale-replay-btn">↺ Replay</button>
 
   <script>
     // ==========================================
@@ -782,6 +863,9 @@
           });
         }
         mode = "morph";
+        setTimeout(() => {
+          document.getElementById("toFinaleBtn").classList.add("visible");
+        }, 2800);
       }, 950);
     }
 
@@ -849,6 +933,449 @@
 
       requestAnimationFrame(animateGalaxy);
     }
+
+    // ====================
+    //  SCENE 5: 2027 CLOCK -> SKYLINE FIREWORKS FINALE
+    // ====================
+    const fCanvas = document.getElementById("finaleCanvas");
+    const fCtx = fCanvas.getContext("2d");
+    const toFinaleBtn = document.getElementById("toFinaleBtn");
+    const replayFinaleBtn = document.getElementById("replayFinaleBtn");
+
+    let fW, fH, finaleActive = false, finaleTime = 0, finaleLastTs = 0;
+    let fStars = [], fFireworks = [], fSparks = [], fCars = [], fBuildings = [];
+
+    function resizeFinale() {
+      fW = fCanvas.width = window.innerWidth;
+      fH = fCanvas.height = window.innerHeight;
+      initFinaleScene();
+    }
+    window.addEventListener("resize", resizeFinale);
+
+    function initFinaleScene() {
+      // Twinkling stars
+      fStars = [];
+      for (let i = 0; i < 110; i++) {
+        fStars.push({
+          x: Math.random() * fW,
+          y: Math.random() * fH * 0.62,
+          r: Math.random() * 1.6 + 0.4,
+          phase: Math.random() * Math.PI * 2,
+          gold: Math.random() > 0.65
+        });
+      }
+
+      // Skyline buildings
+      fBuildings = [];
+      const bCount = Math.max(18, Math.floor(fW / 24));
+      const horizonY = fH * 0.64;
+      for (let i = 0; i < bCount; i++) {
+        const w = fW / bCount + Math.random() * 10;
+        const x = i * (fW / bCount) - 4;
+        const centerBoost = 1 - Math.abs((x + w / 2) / fW - 0.5) * 1.4;
+        const h = (fH * 0.08 + Math.random() * fH * 0.14) * Math.max(0.45, centerBoost + 0.45);
+        const wins = [];
+        const cols = Math.max(2, Math.floor(w / 7));
+        const rows = Math.max(3, Math.floor(h / 9));
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (Math.random() > 0.48) {
+              wins.push({
+                rx: (c + 0.5) / cols,
+                ry: (r + 0.5) / rows,
+                cyan: Math.random() > 0.42
+              });
+            }
+          }
+        }
+        fBuildings.push({ x, y: horizonY - h, w, h, wins, spire: Math.random() > 0.7 });
+      }
+
+      // Moving traffic lights on bridge
+      fCars = [];
+      for (let i = 0; i < 16; i++) {
+        fCars.push({
+          x: Math.random() * fW,
+          speed: (0.4 + Math.random() * 0.9) * (Math.random() > 0.5 ? 1 : -1),
+          gold: Math.random() > 0.45
+        });
+      }
+    }
+
+    function launchFirework(x, targetY, palette) {
+      fFireworks.push({
+        x: x ?? fW * (0.15 + Math.random() * 0.7),
+        y: fH * 0.64,
+        ty: targetY ?? fH * (0.14 + Math.random() * 0.28),
+        vy: -(4.2 + Math.random() * 2.2),
+        color: palette || (Math.random() > 0.5 ? "gold" : "cyan")
+      });
+    }
+
+    function explodeFirework(fw) {
+      const count = 42;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.12;
+        const speed = 1.2 + Math.random() * 3.1;
+        fSparks.push({
+          x: fw.x,
+          y: fw.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.012,
+          r: 1.1 + Math.random() * 1.4,
+          color: fw.color === "gold"
+            ? (Math.random() > 0.35 ? "#ffd77a" : "#ffffff")
+            : (Math.random() > 0.35 ? "#7ce8ff" : "#ff9ce3")
+        });
+      }
+    }
+
+    function drawClockHalf(side, openAmt, angle) {
+      const cx = fW / 2;
+      const cy = fH * 0.46;
+      const R = Math.min(fW, fH) * 0.39;
+      const shift = openAmt * fW * 0.62 * side;
+
+      fCtx.save();
+      // Clip left or right half
+      fCtx.beginPath();
+      if (side < 0) fCtx.rect(0, 0, cx + shift + 2, fH);
+      else fCtx.rect(cx + shift - 2, 0, fW, fH);
+      fCtx.clip();
+
+      fCtx.translate(cx + shift, cy);
+
+      // Dark backing
+      fCtx.fillStyle = "rgba(4, 7, 18, 0.94)";
+      fCtx.beginPath();
+      fCtx.arc(0, 0, R + 12, 0, Math.PI * 2);
+      fCtx.fill();
+
+      // Outer golden & cyan rings
+      fCtx.strokeStyle = "#f7cf78";
+      fCtx.lineWidth = 4;
+      fCtx.shadowColor = "#ffba55";
+      fCtx.shadowBlur = 14;
+      fCtx.beginPath();
+      fCtx.arc(0, 0, R, 0, Math.PI * 2);
+      fCtx.stroke();
+
+      fCtx.strokeStyle = "#6fe3ff";
+      fCtx.lineWidth = 2;
+      fCtx.shadowColor = "#6fe3ff";
+      fCtx.shadowBlur = 10;
+      fCtx.beginPath();
+      fCtx.arc(0, 0, R * 0.78, 0, Math.PI * 2);
+      fCtx.stroke();
+
+      // Roman numerals
+      const numerals = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+      fCtx.font = `600 ${Math.max(12, R * 0.11)}px Poppins, serif`;
+      fCtx.textAlign = "center";
+      fCtx.textBaseline = "middle";
+      fCtx.fillStyle = "#ffe29e";
+      fCtx.shadowColor = "#ffb84d";
+      fCtx.shadowBlur = 8;
+      numerals.forEach((num, idx) => {
+        const a = (idx / 12) * Math.PI * 2 - Math.PI / 2;
+        fCtx.fillText(num, Math.cos(a) * R * 0.89, Math.sin(a) * R * 0.89);
+      });
+
+      // Decorative gears
+      const drawGear = (gx, gy, gr, teeth, spd, color) => {
+        fCtx.save();
+        fCtx.translate(gx, gy);
+        fCtx.rotate(angle * spd);
+        fCtx.strokeStyle = color;
+        fCtx.shadowColor = color;
+        fCtx.shadowBlur = 8;
+        fCtx.lineWidth = 2;
+        fCtx.beginPath();
+        for (let i = 0; i < teeth * 2; i++) {
+          const rad = i % 2 === 0 ? gr : gr * 0.78;
+          const a = (i / (teeth * 2)) * Math.PI * 2;
+          if (i === 0) fCtx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else fCtx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        fCtx.closePath();
+        fCtx.stroke();
+        fCtx.beginPath();
+        fCtx.arc(0, 0, gr * 0.35, 0, Math.PI * 2);
+        fCtx.stroke();
+        fCtx.restore();
+      };
+
+      drawGear(-R * 0.24, -R * 0.18, R * 0.22, 10, 1.0, "#f7cf78");
+      drawGear(R * 0.24, -R * 0.12, R * 0.18, 9, -1.2, "#6fe3ff");
+      drawGear(-R * 0.08, R * 0.22, R * 0.26, 12, -0.8, "#f7cf78");
+      drawGear(R * 0.26, R * 0.26, R * 0.14, 8, 1.4, "#6fe3ff");
+
+      // Center split line glow
+      fCtx.strokeStyle = "rgba(111, 227, 255, 0.85)";
+      fCtx.lineWidth = 2.5;
+      fCtx.beginPath();
+      fCtx.moveTo(0, -R - 14);
+      fCtx.lineTo(0, R + 14);
+      fCtx.stroke();
+
+      fCtx.restore();
+    }
+
+    function drawFinaleFrame(ts) {
+      if (!finaleActive) return;
+      const dt = finaleLastTs ? Math.min(0.05, (ts - finaleLastTs) / 1000) : 0.016;
+      finaleLastTs = ts;
+      finaleTime += dt;
+
+      // Sky gradient
+      const sky = fCtx.createLinearGradient(0, 0, 0, fH * 0.65);
+      sky.addColorStop(0, "#030714");
+      sky.addColorStop(0.55, "#071530");
+      sky.addColorStop(1, "#102850");
+      fCtx.fillStyle = sky;
+      fCtx.fillRect(0, 0, fW, fH);
+
+      // Stars
+      for (const s of fStars) {
+        const tw = 0.45 + 0.55 * Math.sin(finaleTime * 2.2 + s.phase);
+        fCtx.fillStyle = s.gold
+          ? `rgba(255, 226, 150, ${tw})`
+          : `rgba(180, 235, 255, ${tw})`;
+        fCtx.beginPath();
+        fCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        fCtx.fill();
+      }
+
+      // Periodic fireworks once clock begins opening
+      if (finaleTime > 1.2 && Math.random() < 0.045) {
+        launchFirework();
+      }
+
+      // Update & draw fireworks rockets
+      for (let i = fFireworks.length - 1; i >= 0; i--) {
+        const fw = fFireworks[i];
+        fw.y += fw.vy;
+        fCtx.fillStyle = fw.color === "gold" ? "#ffe49e" : "#8eeaff";
+        fCtx.beginPath();
+        fCtx.arc(fw.x, fw.y, 2, 0, Math.PI * 2);
+        fCtx.fill();
+        if (fw.y <= fw.ty) {
+          explodeFirework(fw);
+          fFireworks.splice(i, 1);
+        }
+      }
+
+      // Update & draw sparks
+      for (let i = fSparks.length - 1; i >= 0; i--) {
+        const sp = fSparks[i];
+        sp.x += sp.vx;
+        sp.y += sp.vy;
+        sp.vy += 0.032; // soft gravity
+        sp.alpha -= sp.decay;
+        if (sp.alpha <= 0) {
+          fSparks.splice(i, 1);
+          continue;
+        }
+        fCtx.fillStyle = sp.color;
+        fCtx.globalAlpha = Math.max(0, sp.alpha);
+        fCtx.beginPath();
+        fCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        fCtx.fill();
+      }
+      fCtx.globalAlpha = 1;
+
+      const horizonY = fH * 0.64;
+
+      // Glowing 2027 text rising into the sky
+      if (finaleTime > 2.4) {
+        const yProg = Math.min(1, (finaleTime - 2.4) / 2.2);
+        const ease = 1 - Math.pow(1 - yProg, 3);
+        const textY = fH * (0.42 - 0.14 * ease);
+        fCtx.save();
+        fCtx.globalAlpha = Math.min(1, yProg * 1.3);
+        fCtx.font = `600 ${Math.min(fW * 0.24, 96)}px Poppins, sans-serif`;
+        fCtx.textAlign = "center";
+        fCtx.textBaseline = "middle";
+        fCtx.fillStyle = "#fff1c7";
+        fCtx.shadowColor = "#ffba42";
+        fCtx.shadowBlur = 26;
+        fCtx.fillText("2027", fW / 2, textY);
+        fCtx.restore();
+      }
+
+      // City skyline
+      for (const b of fBuildings) {
+        fCtx.fillStyle = "#081226";
+        fCtx.fillRect(b.x, b.y, b.w, b.h);
+        if (b.spire) {
+          fCtx.strokeStyle = "#4fa8d6";
+          fCtx.lineWidth = 1.2;
+          fCtx.beginPath();
+          fCtx.moveTo(b.x + b.w / 2, b.y);
+          fCtx.lineTo(b.x + b.w / 2, b.y - 18);
+          fCtx.stroke();
+        }
+        for (const win of b.wins) {
+          fCtx.fillStyle = win.cyan ? "rgba(115, 220, 255, 0.72)" : "rgba(255, 214, 130, 0.75)";
+          fCtx.fillRect(b.x + win.rx * b.w - 1.5, b.y + win.ry * b.h - 1.5, 3, 3);
+        }
+      }
+
+      // Suspension bridge
+      const deckY = horizonY - 8;
+      const t1X = fW * 0.24;
+      const t2X = fW * 0.76;
+      const tTopY = horizonY - fH * 0.14;
+
+      fCtx.save();
+      fCtx.strokeStyle = "#8fd9ff";
+      fCtx.lineWidth = 3;
+      fCtx.shadowColor = "#5bc0ff";
+      fCtx.shadowBlur = 8;
+      // Towers
+      [t1X, t2X].forEach(tx => {
+        fCtx.beginPath();
+        fCtx.moveTo(tx, deckY + 6);
+        fCtx.lineTo(tx, tTopY);
+        fCtx.stroke();
+      });
+      // Main parabolic cable
+      fCtx.lineWidth = 1.8;
+      fCtx.strokeStyle = "#d9f4ff";
+      fCtx.beginPath();
+      fCtx.moveTo(0, deckY);
+      fCtx.quadraticCurveTo(t1X * 0.55, deckY - 12, t1X, tTopY);
+      fCtx.quadraticCurveTo(fW * 0.5, deckY - 8, t2X, tTopY);
+      fCtx.quadraticCurveTo(t2X + (fW - t2X) * 0.45, deckY - 12, fW, deckY);
+      fCtx.stroke();
+
+      // Bridge deck
+      fCtx.strokeStyle = "#ffe29e";
+      fCtx.lineWidth = 2.5;
+      fCtx.beginPath();
+      fCtx.moveTo(0, deckY);
+      fCtx.lineTo(fW, deckY);
+      fCtx.stroke();
+      fCtx.restore();
+
+      // Moving traffic lights on bridge
+      for (const c of fCars) {
+        c.x += c.speed;
+        if (c.x > fW + 10) c.x = -10;
+        if (c.x < -10) c.x = fW + 10;
+        fCtx.fillStyle = c.gold ? "#ffdc85" : "#9cebff";
+        fCtx.beginPath();
+        fCtx.arc(c.x, deckY - 2, 1.8, 0, Math.PI * 2);
+        fCtx.fill();
+      }
+
+      // Water & shimmering reflections
+      const waterGrad = fCtx.createLinearGradient(0, horizonY, 0, fH);
+      waterGrad.addColorStop(0, "#0b2447");
+      waterGrad.addColorStop(0.55, "#051226");
+      waterGrad.addColorStop(1, "#020711");
+      fCtx.fillStyle = waterGrad;
+      fCtx.fillRect(0, horizonY, fW, fH - horizonY);
+
+      for (let i = 0; i < 42; i++) {
+        const wy = horizonY + 8 + (i / 42) * (fH * 0.2);
+        const wx = (Math.sin(i * 19.3 + finaleTime * 1.4) * 0.5 + 0.5) * fW;
+        const ww = 16 + (i % 5) * 10;
+        fCtx.fillStyle = i % 2 === 0
+          ? "rgba(255, 215, 130, 0.22)"
+          : "rgba(110, 220, 255, 0.2)";
+        fCtx.fillRect(wx - ww / 2, wy, ww, 2);
+      }
+
+      // Pier deck
+      const pierY = fH * 0.84;
+      fCtx.fillStyle = "#080b14";
+      fCtx.fillRect(0, pierY, fW, fH - pierY);
+      fCtx.strokeStyle = "rgba(140, 200, 255, 0.25)";
+      fCtx.lineWidth = 2;
+      fCtx.beginPath();
+      fCtx.moveTo(0, pierY);
+      fCtx.lineTo(fW, pierY);
+      fCtx.stroke();
+
+      // Couple silhouette + warm lantern
+      const cX = fW * 0.5;
+      const cY = pierY + 4;
+
+      // Lantern warm glow
+      const lX = cX - 58;
+      const lY = cY - 8;
+      const lGlow = fCtx.createRadialGradient(lX, lY, 2, lX, lY, 44);
+      lGlow.addColorStop(0, "rgba(255, 220, 120, 0.95)");
+      lGlow.addColorStop(0.35, "rgba(255, 155, 65, 0.35)");
+      lGlow.addColorStop(1, "rgba(255, 120, 40, 0)");
+      fCtx.fillStyle = lGlow;
+      fCtx.beginPath();
+      fCtx.arc(lX, lY, 44, 0, Math.PI * 2);
+      fCtx.fill();
+
+      // Lantern body
+      fCtx.fillStyle = "#ffdf8a";
+      fCtx.fillRect(lX - 5, lY - 8, 10, 12);
+
+      // Girl (left)
+      fCtx.fillStyle = "#0b1328";
+      fCtx.strokeStyle = "rgba(255, 210, 145, 0.65)";
+      fCtx.lineWidth = 1.6;
+      fCtx.beginPath();
+      fCtx.ellipse(cX - 18, cY - 22, 16, 26, 0.14, 0, Math.PI * 2);
+      fCtx.fill();
+      fCtx.stroke();
+      fCtx.beginPath();
+      fCtx.arc(cX - 14, cY - 52, 11.5, 0, Math.PI * 2);
+      fCtx.fill();
+      fCtx.stroke();
+
+      // Boy (right)
+      fCtx.strokeStyle = "rgba(130, 220, 255, 0.65)";
+      fCtx.beginPath();
+      fCtx.ellipse(cX + 18, cY - 24, 18, 28, -0.06, 0, Math.PI * 2);
+      fCtx.fill();
+      fCtx.stroke();
+      fCtx.beginPath();
+      fCtx.arc(cX + 17, cY - 58, 12.5, 0, Math.PI * 2);
+      fCtx.fill();
+      fCtx.stroke();
+
+      // Ornate clock splitting open at the beginning
+      const openAmt = Math.max(0, Math.min(1, (finaleTime - 1.1) / 1.8));
+      const easedOpen = openAmt * openAmt * (3 - 2 * openAmt);
+      if (easedOpen < 0.99) {
+        drawClockHalf(-1, easedOpen, finaleTime * 0.7);
+        drawClockHalf(1, easedOpen, finaleTime * 0.7);
+      }
+
+      requestAnimationFrame(drawFinaleFrame);
+    }
+
+    function startFinale() {
+      resizeFinale();
+      finaleTime = 0;
+      finaleLastTs = 0;
+      fFireworks = [];
+      fSparks = [];
+      finaleActive = true;
+      galaxyActive = false;
+      toFinaleBtn.classList.remove("visible");
+      fCanvas.classList.add("active");
+      setTimeout(() => replayFinaleBtn.classList.add("visible"), 3500);
+      requestAnimationFrame(drawFinaleFrame);
+    }
+
+    toFinaleBtn.addEventListener("click", startFinale);
+    replayFinaleBtn.addEventListener("click", () => {
+      finaleTime = 0;
+      finaleLastTs = 0;
+      fFireworks = [];
+      fSparks = [];
+    });
   </script>
 </body>
 </html>
