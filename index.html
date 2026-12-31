@@ -352,9 +352,50 @@
       0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
       100% { transform: translate(var(--tx), var(--ty)) scale(1.3) rotate(var(--rot)); opacity: 0; }
     }
+
+    /* Music Toggle Button */
+    .music-btn {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 190, 225, 0.35);
+      background: rgba(25, 6, 22, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 30;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .music-btn:active {
+      transform: scale(0.92);
+    }
+
+    .music-btn.playing {
+      border-color: rgba(255, 140, 200, 0.75);
+      box-shadow: 0 0 18px rgba(255, 110, 190, 0.45);
+      animation: musicSpin 4s linear infinite;
+    }
+
+    @keyframes musicSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
   </style>
 </head>
 <body>
+  <!-- Background Music -->
+  <audio id="bgMusic" loop preload="auto"></audio>
+  <button id="musicBtn" class="music-btn" aria-label="Toggle music" title="Play / Pause Music">🔇</button>
 
   <canvas id="snowCanvas"></canvas>
   <canvas id="galaxyCanvas"></canvas>
@@ -405,6 +446,7 @@
       sealInitial: "N",                    // Letter on the pink wax seal
       senderName: "Farikka",               // Your signature at bottom of letter
       photoFile: "photo.jpg",              // Upload photo with this exact name in GitHub
+      musicFile: "music.mp3",              // Upload song/audio with this exact name in GitHub
       introTitle: "your New Year\nsurprise is here 🎆",
       letterParagraphs: [
         "Happy New Year, Nifu! 🎆💜",
@@ -428,6 +470,55 @@
       p.textContent = text;
       letterBody.appendChild(p);
     });
+
+    // ====================
+    //  BACKGROUND MUSIC
+    // ====================
+    const bgMusic = document.getElementById("bgMusic");
+    const musicBtn = document.getElementById("musicBtn");
+    bgMusic.src = CONFIG.musicFile;
+    let musicStarted = false;
+
+    function updateMusicUI(isPlaying) {
+      if (isPlaying) {
+        musicBtn.textContent = "🎵";
+        musicBtn.classList.add("playing");
+      } else {
+        musicBtn.textContent = "🔇";
+        musicBtn.classList.remove("playing");
+      }
+    }
+
+    function tryPlayMusic() {
+      if (!bgMusic.paused) return;
+      bgMusic.play().then(() => {
+        musicStarted = true;
+        updateMusicUI(true);
+      }).catch(() => {
+        // Browser blocked autoplay until user taps
+      });
+    }
+
+    musicBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (bgMusic.paused) {
+        bgMusic.play().then(() => {
+          musicStarted = true;
+          updateMusicUI(true);
+        }).catch(() => {});
+      } else {
+        bgMusic.pause();
+        updateMusicUI(false);
+      }
+    });
+
+    // Auto-start music on first tap anywhere (envelope, button, screen)
+    document.addEventListener("click", () => {
+      if (!musicStarted) tryPlayMusic();
+    }, { once: true });
+
+    // Also try starting on load in case browser allows it
+    tryPlayMusic();
 
     // Scene navigation helpers
     const sceneIntro = document.getElementById("sceneIntro");
