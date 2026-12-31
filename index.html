@@ -651,7 +651,7 @@
     window.addEventListener("resize", resizeGalaxy);
     resizeGalaxy();
 
-    // Preload and sample the photo into halftone dot targets
+    // Preload and sample the photo into sharp circular dot-matrix targets
     const photoTargets = [];
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -661,29 +661,50 @@
       imageLoaded = true;
       const off = document.createElement("canvas");
       const oCtx = off.getContext("2d");
-      const cols = 76;
+
       const aspect = img.height / img.width;
+      const cols = 68;
       const rows = Math.round(cols * aspect);
       off.width = cols;
       off.height = rows;
       oCtx.drawImage(img, 0, 0, cols, rows);
       const data = oCtx.getImageData(0, 0, cols, rows).data;
 
-      const boxW = Math.min(gW * 0.84, 340);
-      const boxH = boxW * aspect;
+      // Fit portrait cleanly inside the screen
+      const maxW = Math.min(gW * 0.86, 360);
+      const maxH = Math.min(gH * 0.68, 520);
+      let boxW = maxW;
+      let boxH = boxW * aspect;
+      if (boxH > maxH) {
+        boxH = maxH;
+        boxW = boxH / aspect;
+      }
       const startX = (gW - boxW) / 2;
       const startY = (gH - boxH) / 2;
 
+      // First pass: find min/max brightness for automatic contrast
+      let minB = 1, maxB = 0;
+      const lum = [];
+      for (let i = 0; i < data.length; i += 4) {
+        const b = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+        lum.push(b);
+        if (b < minB) minB = b;
+        if (b > maxB) maxB = b;
+      }
+      const range = Math.max(0.05, maxB - minB);
+
+      // Second pass: keep only real subject/highlight dots with soft circular halftone sizing
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
-          const i = (y * cols + x) * 4;
-          const r = data[i], g = data[i + 1], b = data[i + 2];
-          const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-          if (brightness > 0.12) {
+          const idx = y * cols + x;
+          const norm = Math.max(0, Math.min(1, (lum[idx] - minB) / range));
+          // Boost contrast slightly so face pops and flat dark areas stay clear
+          const contrast = Math.pow(norm, 1.35);
+          if (contrast > 0.22) {
             photoTargets.push({
-              tx: startX + (x / cols) * boxW,
-              ty: startY + (y / rows) * boxH,
-              b: brightness
+              tx: startX + ((x + 0.5) / cols) * boxW,
+              ty: startY + ((y + 0.5) / rows) * boxH,
+              b: contrast
             });
           }
         }
@@ -696,7 +717,7 @@
       spinSpeed = 0.009;
       particles = [];
 
-      const count = 2200;
+      const count = 4500;
       const maxR = Math.min(gW, gH) * 0.42;
 
       for (let i = 0; i < count; i++) {
@@ -710,7 +731,7 @@
           y: gH / 2,
           tx: gW / 2,
           ty: gH / 2,
-          size: Math.random() * 1.9 + 0.7,
+          size: Math.random() * 1.7 + 0.6,
           brightness: 0.45 + Math.random() * 0.55,
           pink: Math.random() > 0.35
         });
@@ -722,15 +743,34 @@
       mode = "spinning";
       spinSpeed = 0.045;
 
-      // After quick spin-up, assign photo target coordinates
       setTimeout(() => {
         if (photoTargets.length > 0) {
+          // Use one particle per target dot so there is zero stacking/bar artifact
+          const needed = photoTargets.length;
+          while (particles.length < needed) {
+            particles.push({
+              r: 0,
+              angle: 0,
+              x: gW / 2,
+              y: gH / 2,
+              tx: gW / 2,
+              ty: gH / 2,
+              size: 1.2,
+              brightness: 0.7,
+              pink: false
+            });
+          }
           particles.forEach((p, idx) => {
-            const t = photoTargets[idx % photoTargets.length];
-            p.tx = t.tx;
-            p.ty = t.ty;
-            p.targetSize = 0.7 + t.b * 2.1;
-            p.targetB = t.b;
+            if (idx < needed) {
+              const t = photoTargets[idx];
+              p.activeDot = true;
+              p.tx = t.tx;
+              p.ty = t.ty;
+              p.targetSize = 0.6 + t.b * 1.75;
+              p.targetB = t.b;
+            } else {
+              p.activeDot = false;
+            }
           });
         }
         mode = "morph";
@@ -748,7 +788,6 @@
         galaxyAngle += spinSpeed;
         if (mode === "spinning") spinSpeed *= 1.015;
 
-        // Soft glowing core
         const grad = gCtx.createRadialGradient(cx, cy, 2, cx, cy, 75);
         grad.addColorStop(0, "rgba(255, 255, 255, 0.92)");
         grad.addColorStop(0.28, "rgba(255, 130, 210, 0.48)");
@@ -761,23 +800,28 @@
         for (const p of particles) {
           const a = p.angle + galaxyAngle;
           p.x = cx + Math.cos(a) * p.r;
-          p.y = cy + Math.sin(a) * p.r * 0.44; // tilted disk perspective
+          p.y = cy + Math.sin(a) * p.r * 0.44;
 
           gCtx.fillStyle = p.pink
             ? `rgba(255, 175, 228, ${p.brightness})`
             : `rgba(255, 255, 255, ${p.brightness})`;
-          gCtx.fillRect(p.x, p.y, p.size, p.size);
+          gCtx.beginPath();
+          gCtx.arc(p.x, p.y, p.size * 0.7, 0, Math.PI * 2);
+          gCtx.fill();
         }
       } else if (mode === "morph") {
         morphProgress = Math.min(1, morphProgress + 0.025);
         for (const p of particles) {
-          p.x += (p.tx - p.x) * 0.085;
-          p.y += (p.ty - p.y) * 0.085;
+          if (p.activeDot === false) continue;
+          p.x += (p.tx - p.x) * 0.09;
+          p.y += (p.ty - p.y) * 0.09;
           const b = p.targetB !== undefined ? p.targetB : p.brightness;
           const sz = p.targetSize !== undefined ? p.targetSize : p.size;
 
-          gCtx.fillStyle = `rgba(255, ${Math.round(220 + b * 35)}, ${Math.round(235 + b * 20)}, ${0.25 + b * 0.75})`;
-          gCtx.fillRect(p.x, p.y, sz * 1.65, sz * 0.85);
+          gCtx.fillStyle = `rgba(255, ${Math.round(215 + b * 40)}, ${Math.round(235 + b * 20)}, ${0.22 + b * 0.78})`;
+          gCtx.beginPath();
+          gCtx.arc(p.x, p.y, sz, 0, Math.PI * 2);
+          gCtx.fill();
         }
       }
 
