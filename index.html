@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>New Year Surprise for Nifu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #2b0624 0%, #10020f 48%, #040104 100%);
+      font-family: 'Poppins', sans-serif;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    /* Snow Canvas */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Scene Container */
+    .scene {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 5;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .scene.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Scene 1: Intro */
+    #introText {
+      font-size: clamp(1.7rem, 6vw, 2.3rem);
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.35;
+      text-shadow: 0 0 24px rgba(255, 120, 200, 0.35);
+      transform: translateY(10px);
+      animation: floatText 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatText {
+      from { transform: translateY(4px); }
+      to { transform: translateY(-6px); }
+    }
+
+    /* Scene 2: Envelope */
+    .envelope-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: min(320px, 86vw);
+      height: min(210px, 56vw);
+      cursor: pointer;
+      perspective: 1000px;
+      transition: transform 0.3s ease;
+    }
+
+    .envelope-wrapper:active {
+      transform: scale(0.97);
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #f3f1f5, #dcd6e0);
+      border-radius: 10px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7), 0 0 35px rgba(255, 110, 190, 0.18);
+      overflow: hidden;
+    }
+
+    /* Subtle envelope side/bottom folds */
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .envelope-front::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top right, #e5e0e8 49.5%, transparent 50%),
+                  linear-gradient(to top left, #ebe6ee 49.5%, transparent 50%);
+      opacity: 0.96;
+    }
+
+    .envelope-name {
+      position: absolute;
+      bottom: 22px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: 'Caveat', cursive;
+      font-size: 2rem;
+      color: #6b536b;
+      z-index: 4;
+      pointer-events: none;
+      letter-spacing: 1px;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 56%;
+      background: linear-gradient(180deg, #faf8fc 0%, #e7e1eb 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 5;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.18));
+    }
+
+    .envelope-wrapper.open .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .wax-seal {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #ff78b4, #d63274 62%, #9e1b51 100%);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 6;
+      transition: opacity 0.4s ease, transform 0.5s ease;
+    }
+
+    .wax-seal span {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Caveat', cursive;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: #ffeaf3;
+    }
+
+    .envelope-wrapper.open .wax-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.7);
+    }
+
+    .letter-peek {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 8%;
+      height: 82%;
+      background: #faf9fb;
+      border-radius: 6px;
+      z-index: 2;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+    }
+
+    .envelope-wrapper.open .letter-peek {
+      transform: translateY(-65%);
+    }
+
+    .envelope-caption {
+      font-family: 'Caveat', cursive;
+      font-size: 1.65rem;
+      color: rgba(255, 255, 255, 0.88);
+      letter-spacing: 0.6px;
+      text-align: center;
+    }
+
+    /* Scene 3: Letter */
+    .letter-container {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .letter-card {
+      width: 100%;
+      max-height: 70vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #faf9fc 0%, #efebf2 100%);
+      color: #2c2230;
+      border-radius: 14px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72), 0 0 32px rgba(255, 130, 200, 0.14);
+      position: relative;
+      line-height: 1.65;
+      font-size: 0.95rem;
+    }
+
+    /* Subtle folded-paper crease line */
+    .letter-card::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(120, 90, 120, 0.12), transparent);
+      pointer-events: none;
+    }
+
+    .letter-card p {
+      margin-bottom: 14px;
+      white-space: pre-line;
+    }
+
+    .letter-signature {
+      margin-top: 18px;
+      text-align: right;
+      font-family: 'Caveat', cursive;
+      font-size: 1.9rem;
+      color: #4f2f4d;
+    }
+
+    .pill-btn {
+      width: 100%;
+      max-width: 330px;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 26px;
+      background: linear-gradient(135deg, #f79ac0 0%, #e55c99 100%);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(229, 92, 153, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Scene 4: Galaxy + Portrait Morph */
+    #galaxyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .galaxy-controls {
+      position: fixed;
+      bottom: 13vh;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      z-index: 10;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .galaxy-controls.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(18px);
+    }
+
+    .galaxy-label {
+      font-size: 0.95rem;
+      color: rgba(255, 255, 255, 0.85);
+      letter-spacing: 0.5px;
+    }
+
+    .tap-btn {
+      min-width: 150px;
+      padding: 14px 36px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ff9ecc 0%, #ec6da9 100%);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(255, 130, 195, 0.55);
+      animation: pulseBtn 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* Burst emojis */
+    .burst-emoji {
+      position: fixed;
+      font-size: 2rem;
+      pointer-events: none;
+      z-index: 20;
+      animation: burstFly 1.3s ease-out forwards;
+    }
+
+    @keyframes burstFly {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.3) rotate(var(--rot)); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="snowCanvas"></canvas>
+  <canvas id="galaxyCanvas"></canvas>
+
+  <!-- Scene 1: Intro -->
+  <section id="sceneIntro" class="scene active">
+    <div id="introText"></div>
+  </section>
+
+  <!-- Scene 2: Envelope -->
+  <section id="sceneEnvelope" class="scene">
+    <div class="envelope-stage">
+      <div id="envelope" class="envelope-wrapper">
+        <div class="envelope-back"></div>
+        <div class="letter-peek"></div>
+        <div class="envelope-front"></div>
+        <div class="envelope-name" id="envelopeName"></div>
+        <div class="envelope-flap"></div>
+        <div class="wax-seal"><span id="sealInitial"></span></div>
+      </div>
+      <div class="envelope-caption" id="envelopeCaption">open it, beautiful</div>
+    </div>
+  </section>
+
+  <!-- Scene 3: Letter -->
+  <section id="sceneLetter" class="scene">
+    <div class="letter-container">
+      <div class="letter-card">
+        <div id="letterBody"></div>
+        <div class="letter-signature" id="letterSignature"></div>
+      </div>
+      <button id="openSurpriseBtn" class="pill-btn">open my New Year surprise 🎁</button>
+    </div>
+  </section>
+
+  <!-- Scene 4: Galaxy Tap -->
+  <div id="galaxyControls" class="galaxy-controls hidden">
+    <div class="galaxy-label">spin the galaxy</div>
+    <button id="tapSpinBtn" class="tap-btn">Tap!</button>
+  </div>
+
+  <script>
+    // ==========================================
+    //  EASY CUSTOMIZATION (EDIT ONLY THIS BLOCK)
+    // ==========================================
+    const CONFIG = {
+      herName: "Nifu",                     // Her name
+      sealInitial: "N",                    // Letter on the pink wax seal
+      senderName: "Farikka",               // Your signature at bottom of letter
+      photoFile: "photo.jpg",              // Upload photo with this exact name in GitHub
+      introTitle: "your New Year\nsurprise is here 🎆",
+      letterParagraphs: [
+        "Happy New Year, Nifu! 🎆💜",
+        "Everyone is counting down the last seconds of the year ⏳ I'm just counting the reasons I love you, and I keep losing count 💖",
+        "You made this year feel warm, even on the coldest days ☕💙 Thank you for every smile, every silly photo and every 'text me when you get home' 🏡",
+        "In 2027 I want more of us: more trips, more slow dances in the kitchen and more kisses at midnight 🍾✨",
+        "My first wish of the year is already reading this 📖 Now look up, the sky saved you a place 🌌💫"
+      ]
+    };
+    // ==========================================
+
+    // Populate text from CONFIG
+    document.getElementById("introText").innerHTML = `${CONFIG.herName},<br>${CONFIG.introTitle.replace("\n", "<br>")}`;
+    document.getElementById("envelopeName").textContent = CONFIG.herName;
+    document.getElementById("sealInitial").textContent = CONFIG.sealInitial;
+    document.getElementById("letterSignature").textContent = CONFIG.senderName;
+
+    const letterBody = document.getElementById("letterBody");
+    CONFIG.letterParagraphs.forEach(text => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      letterBody.appendChild(p);
+    });
+
+    // Scene navigation helpers
+    const sceneIntro = document.getElementById("sceneIntro");
+    const sceneEnvelope = document.getElementById("sceneEnvelope");
+    const sceneLetter = document.getElementById("sceneLetter");
+    const galaxyControls = document.getElementById("galaxyControls");
+
+    function showScene(scene) {
+      [sceneIntro, sceneEnvelope, sceneLetter].forEach(s => s.classList.remove("active"));
+      if (scene) scene.classList.add("active");
+    }
+
+    // Auto-advance from Intro -> Envelope
+    setTimeout(() => {
+      showScene(sceneEnvelope);
+    }, 2600);
+
+    // Envelope click -> Open -> Letter
+    const envelope = document.getElementById("envelope");
+    const envelopeCaption = document.getElementById("envelopeCaption");
+    let envelopeOpened = false;
+
+    envelope.addEventListener("click", () => {
+      if (envelopeOpened) return;
+      envelopeOpened = true;
+      envelope.classList.add("open");
+      envelopeCaption.textContent = "opening...";
+      setTimeout(() => {
+        showScene(sceneLetter);
+      }, 1500);
+    });
+
+    // Surprise button -> Emoji burst + Galaxy
+    document.getElementById("openSurpriseBtn").addEventListener("click", () => {
+      spawnBurst();
+      showScene(null);
+      startGalaxy();
+      setTimeout(() => {
+        galaxyControls.classList.remove("hidden");
+      }, 1400);
+    });
+
+    // Tap button -> Spin & Morph into Photo
+    document.getElementById("tapSpinBtn").addEventListener("click", () => {
+      galaxyControls.classList.add("hidden");
+      triggerPortraitMorph();
+    });
+
+    function spawnBurst() {
+      const emojis = ["🎆", "🥂", "✨", "💜", "🎊"];
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      for (let i = 0; i < 18; i++) {
+        const el = document.createElement("div");
+        el.className = "burst-emoji";
+        el.textContent = emojis[i % emojis.length];
+        el.style.left = cx + "px";
+        el.style.top = cy + "px";
+        const angle = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.3;
+        const dist = 110 + Math.random() * 140;
+        el.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+        el.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
+        el.style.setProperty("--rot", `${(Math.random() - 0.5) * 60}deg`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1400);
+      }
+    }
+
+    // ====================
+    //  SNOW BACKGROUND
+    // ====================
+    const snowCanvas = document.getElementById("snowCanvas");
+    const sCtx = snowCanvas.getContext("2d");
+    let snowW, snowH;
+    const flakes = [];
+
+    function resizeSnow() {
+      snowW = snowCanvas.width = window.innerWidth;
+      snowH = snowCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeSnow);
+    resizeSnow();
+
+    for (let i = 0; i < 55; i++) {
+      flakes.push({
+        x: Math.random() * snowW,
+        y: Math.random() * snowH,
+        r: Math.random() * 2.2 + 0.8,
+        speed: Math.random() * 0.7 + 0.3,
+        drift: Math.random() * 0.5 - 0.25,
+        alpha: Math.random() * 0.65 + 0.2
+      });
+    }
+
+    function drawSnow() {
+      sCtx.clearRect(0, 0, snowW, snowH);
+      for (const f of flakes) {
+        f.y += f.speed;
+        f.x += f.drift;
+        if (f.y > snowH) { f.y = -5; f.x = Math.random() * snowW; }
+        if (f.x > snowW) f.x = 0;
+        if (f.x < 0) f.x = snowW;
+        sCtx.beginPath();
+        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        sCtx.fillStyle = `rgba(255, 240, 250, ${f.alpha})`;
+        sCtx.fill();
+      }
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+
+    // ====================
+    //  GALAXY & PORTRAIT
+    // ====================
+    const gCanvas = document.getElementById("galaxyCanvas");
+    const gCtx = gCanvas.getContext("2d");
+    let gW, gH;
+    let particles = [];
+    let galaxyActive = false;
+    let mode = "idle"; // idle | galaxy | spinning | morph
+    let spinSpeed = 0.008;
+    let galaxyAngle = 0;
+    let morphProgress = 0;
+    let imageLoaded = false;
+
+    function resizeGalaxy() {
+      gW = gCanvas.width = window.innerWidth;
+      gH = gCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeGalaxy);
+    resizeGalaxy();
+
+    // Preload and sample the photo into halftone dot targets
+    const photoTargets = [];
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = CONFIG.photoFile;
+
+    img.onload = () => {
+      imageLoaded = true;
+      const off = document.createElement("canvas");
+      const oCtx = off.getContext("2d");
+      const cols = 76;
+      const aspect = img.height / img.width;
+      const rows = Math.round(cols * aspect);
+      off.width = cols;
+      off.height = rows;
+      oCtx.drawImage(img, 0, 0, cols, rows);
+      const data = oCtx.getImageData(0, 0, cols, rows).data;
+
+      const boxW = Math.min(gW * 0.84, 340);
+      const boxH = boxW * aspect;
+      const startX = (gW - boxW) / 2;
+      const startY = (gH - boxH) / 2;
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const i = (y * cols + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          if (brightness > 0.12) {
+            photoTargets.push({
+              tx: startX + (x / cols) * boxW,
+              ty: startY + (y / rows) * boxH,
+              b: brightness
+            });
+          }
+        }
+      }
+    };
+
+    function startGalaxy() {
+      galaxyActive = true;
+      mode = "galaxy";
+      spinSpeed = 0.009;
+      particles = [];
+
+      const count = 2200;
+      const maxR = Math.min(gW, gH) * 0.42;
+
+      for (let i = 0; i < count; i++) {
+        const arm = i % 3;
+        const radius = Math.pow(Math.random(), 1.35) * maxR;
+        const baseAngle = arm * ((Math.PI * 2) / 3) + radius * 0.022 + (Math.random() - 0.5) * 0.7;
+        particles.push({
+          r: radius,
+          angle: baseAngle,
+          x: gW / 2,
+          y: gH / 2,
+          tx: gW / 2,
+          ty: gH / 2,
+          size: Math.random() * 1.9 + 0.7,
+          brightness: 0.45 + Math.random() * 0.55,
+          pink: Math.random() > 0.35
+        });
+      }
+      animateGalaxy();
+    }
+
+    function triggerPortraitMorph() {
+      mode = "spinning";
+      spinSpeed = 0.045;
+
+      // After quick spin-up, assign photo target coordinates
+      setTimeout(() => {
+        if (photoTargets.length > 0) {
+          particles.forEach((p, idx) => {
+            const t = photoTargets[idx % photoTargets.length];
+            p.tx = t.tx;
+            p.ty = t.ty;
+            p.targetSize = 0.7 + t.b * 2.1;
+            p.targetB = t.b;
+          });
+        }
+        mode = "morph";
+      }, 950);
+    }
+
+    function animateGalaxy() {
+      if (!galaxyActive) return;
+      gCtx.clearRect(0, 0, gW, gH);
+
+      const cx = gW / 2;
+      const cy = gH / 2;
+
+      if (mode === "galaxy" || mode === "spinning") {
+        galaxyAngle += spinSpeed;
+        if (mode === "spinning") spinSpeed *= 1.015;
+
+        // Soft glowing core
+        const grad = gCtx.createRadialGradient(cx, cy, 2, cx, cy, 75);
+        grad.addColorStop(0, "rgba(255, 255, 255, 0.92)");
+        grad.addColorStop(0.28, "rgba(255, 130, 210, 0.48)");
+        grad.addColorStop(1, "rgba(255, 100, 180, 0)");
+        gCtx.fillStyle = grad;
+        gCtx.beginPath();
+        gCtx.arc(cx, cy, 75, 0, Math.PI * 2);
+        gCtx.fill();
+
+        for (const p of particles) {
+          const a = p.angle + galaxyAngle;
+          p.x = cx + Math.cos(a) * p.r;
+          p.y = cy + Math.sin(a) * p.r * 0.44; // tilted disk perspective
+
+          gCtx.fillStyle = p.pink
+            ? `rgba(255, 175, 228, ${p.brightness})`
+            : `rgba(255, 255, 255, ${p.brightness})`;
+          gCtx.fillRect(p.x, p.y, p.size, p.size);
+        }
+      } else if (mode === "morph") {
+        morphProgress = Math.min(1, morphProgress + 0.025);
+        for (const p of particles) {
+          p.x += (p.tx - p.x) * 0.085;
+          p.y += (p.ty - p.y) * 0.085;
+          const b = p.targetB !== undefined ? p.targetB : p.brightness;
+          const sz = p.targetSize !== undefined ? p.targetSize : p.size;
+
+          gCtx.fillStyle = `rgba(255, ${Math.round(220 + b * 35)}, ${Math.round(235 + b * 20)}, ${0.25 + b * 0.75})`;
+          gCtx.fillRect(p.x, p.y, sz * 1.65, sz * 0.85);
+        }
+      }
+
+      requestAnimationFrame(animateGalaxy);
+    }
+  </script>
+</body>
+</html>
